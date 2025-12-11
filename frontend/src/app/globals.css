@@ -1,0 +1,156 @@
+/* globals.css hoặc app/globals.css - PHIÊN BẢN BOOTSTRAP 5 THUẦN */
+
+@import url('https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css');
+
+/* Nếu bạn muốn dùng Bootstrap Icons */
+@import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css");
+
+/* --------------------- CUSTOM VARIABLES (tùy chỉnh màu giống shadcn) --------------------- */
+:root {
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-secondary: #e2e8f0;
+  --bs-success: #22c55e;
+  --bs-danger: #ef444ce7;     /* màu destructive gần giống shadcn */
+  --bs-warning: #f59e0b;
+  --bs-info: #06b6d4;
+  --bs-light: #f8fafc;
+  --bs-dark: #0f172a;
+  --bs-body-bg: #ffffff;
+  --bs-body-color: #1a202c;
+  --bs-border-radius: 0.625rem;
+  --bs-border-radius-sm: calc(var(--bs-border-radius) - 0.25rem);
+  --bs-border-radius-lg: calc(var(--bs-border-radius) + 0.25rem);
+}
+
+.dark {
+  --bs-body-bg: #0f172a;
+  --bs-body-color: #f1f5f9;
+  --bs-primary: #818cf8;
+  --bs-primary-rgb: 129, 140, 248;
+  --bs-secondary: #334155;
+  --bs-card-bg: #1e293b;
+  color-scheme: dark;
+}
+
+/* Áp dụng màu tùy chỉnh */
+body {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-family: "Geist", "Geist Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* --------------------- CUSTOM UTILITIES (thay thế các class Tailwind bạn đang dùng) --------------------- */
+
+/* Nền gradient cho trang login/register */
+.bg-gradient-auth {
+  background: linear-gradient(to bottom right, #ffffff, #f0f9ff, #eff6ff);
+  min-height: 100vh;
+}
+
+.dark .bg-gradient-auth {
+  background: #0f172a;
+  background: linear-gradient(to bottom right, #0f172a, #1e293b, #334155);
+}
+
+/* Card shadow nhẹ */
+.card-shadow {
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.15);
+}
+
+/* Button primary style giống shadcn */
+.btn-primary-auth {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: #1d4ed8;
+  --bs-btn-hover-border-color: #1d4ed8;
+  --bs-btn-active-bg: #1e40af;
+  --bs-btn-active-border-color: #1e40af;
+  --bs-btn-disabled-bg: var(--bs-primary);
+  --bs-btn-disabled-border-color: var(--bs-primary);
+  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--bs-border-radius);
+}
+
+/* Input style giống shadcn */
+.form-control-auth {
+  border-radius: var(--bs-border-radius);
+  border: 1px solid #d1d5db;
+  background-color: #f9fafb;
+  padding: 0.75rem 1rem;
+  transition: all 0.2s ease;
+}
+
+.form-control-auth:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary), 0.15);
+  background-color: #ffffff;
+}
+
+/* Alert custom */
+.alert-error {
+  --bs-alert-bg: #fef2f2;
+  --bs-alert-border-color: #fecaca;
+  --bs-alert-color: #991b1b;
+  border-radius: 1px solid;
+  border-radius: var(--bs-border-radius);
+}
+
+.alert-success {
+  --bs-alert-bg: #f0fdf4;
+  --bs-alert-border-color: #bbf7d0;
+  --bs-alert-color: #15803d;
+  border-radius: var(--bs-border-radius);
+}
+
+/* Text balance (cân bằng dòng) */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Animation slide in từ trên xuống */
+@keyframes slideInFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideInFromTop 0.35s ease-out;
+}
+
+/* Bo góc toàn cục cho card, input, button... */
+.card,
+.btn,
+.form-control,
+.form-select,
+.alert {
+  border-radius: var(--bs-border-radius) !important;
+}
+
+/* Dark mode cho các thành phần Bootstrap */
+.dark .card {
+  --bs-card-bg: #1e293b;
+  background-color: var(--bs-card-bg);
+  border-color: #334155;
+}
+
+.dark .form-control,
+.dark .form-select {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+/* Fix scroll mượt */
+html {
+  scroll-behavior: smooth;
+}

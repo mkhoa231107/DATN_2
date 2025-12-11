@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ROLES & USERS ====================
+model Role {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           Int     @id @default(autoincrement())
+  username     String  @unique
+  email        String  @unique
+  passwordHash String  @map("password_hash")
+  roleId       Int     @map("role_id")
+  employeeId   Int?    @unique @map("employee_id")
+  isActive     Boolean @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  role         Role         @relation(fields: [roleId], references: [id])
+  employee     Employee?    @relation(fields: [employeeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  auditLogs    AuditLog[]
+  notifications Notification[]
+  exportsLog   ExportLog[]
+
+  @@index([email])
+  @@index([roleId])
+  @@map("users")
+}
+
+// ==================== ORG UNITS ====================
+model OrgUnit {
+  id          Int      @id @default(autoincrement())
+  name        String
+  code        String   @unique
+  parentId    Int?     @map("parent_id")
+  description String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  parent      OrgUnit?          @relation("OrgUnitHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children    OrgUnit[]         @relation("OrgUnitHierarchy")
+  employees   Employee[]
+  jobs        RecruitmentJob[]
+
+  @@index([parentId])
+  @@map("org_units")
+}
+
+// ==================== EMPLOYEES ====================
+model Employee {
+  id            Int      @id @default(autoincrement())
+  employeeCode  String   @unique @map("employee_code")
+  firstName     String   @map("first_name")
+  lastName      String   @map("last_name")
+  email         String?  @unique
+  phone         String?
+  position      String?
+  departmentId  Int?     @map("department_id")
+  hireDate      DateTime @map("hire_date")
+  status        String   @default("active")
+  avatar        String?
+  address       String?  @db.Text
+  birthDate     DateTime? @map("birth_date")
+  gender        String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  department       OrgUnit?            @relation(fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User?
+  contracts        EmployeeContract[]
+  attendanceEvents AttendanceEvent[]
+  attendanceSummary AttendanceSummary[]
+  leaveRequests    LeaveRequest[]
+  payrollItems     PayrollItem[]
+  documents        Document[]
+  history          EmployeeHistory[]
+
+  @@index([departmentId])
+  @@index([status])
+  @@index([employeeCode])
+  @@map("employees")
+}
+
+// ==================== CONTRACTS ====================
+model EmployeeContract {
+  id           Int      @id @default(autoincrement())
+  employeeId   Int      @map("employee_id")
+  contractType String   @map("contract_type")
+  startDate    DateTime @map("start_date")
+  endDate      DateTime? @map("end_date")
+  baseSalary   Decimal  @map("base_salary") @db.Decimal(15, 2)
+  currency     String   @default("VND")
+  terms        String?  @db.Text
+  status       String   @default("active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([employeeId])
+  @@index([status])
+  @@map("employee_contracts")
+}
+
+// ==================== RECRUITMENT ====================
+model RecruitmentJob {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?  @db.Text
+  orgUnitId   Int?     @map("org_unit_id")
+  status      String   @default("open")
+  openDate    DateTime @map("open_date")
+  closeDate   DateTime? @map("close_date")
+  requirements String? @db.Text
+  benefits    String?  @db.Text
+  salary      String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orgUnit    OrgUnit?     @relation(fields: [orgUnitId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  applicants Applicant[]
+
+  @@index([status])
+  @@index([orgUnitId])
+  @@map("recruitment_jobs")
+}
+
+model Applicant {
+  id         Int      @id @default(autoincrement())
+  jobId      Int?     @map("job_id")
+  fullName   String   @map("full_name")
+  email      String
+  phone      String
+  resumeUrl  String?  @map("resume_url")
+  status     String   @default("applied")
+  notes      String?  @db.Text
+  appliedAt  DateTime @default(now()) @map("applied_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  job RecruitmentJob? @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status])
+  @@index([jobId])
+  @@map("applicants")
+}
+
+// ==================== ATTENDANCE ====================
+model AttendanceEvent {
+  id           Int      @id @default(autoincrement())
+  employeeId   Int      @map("employee_id")
+  checkInTime  DateTime? @map("check_in_time")
+  checkOutTime DateTime? @map("check_out_time")
+  location     String?
+  eventType    String   @map("event_type")
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([employeeId, checkInTime])
+  @@map("attendance_events")
+}
+
+model AttendanceSummary {
+  id            Int      @id @default(autoincrement())
+  employeeId    Int      @map("employee_id")
+  period        String
+  totalHours    Decimal  @map("total_hours") @db.Decimal(8, 2)
+  overtimeHours Decimal  @map("overtime_hours") @db.Decimal(8, 2)
+  lateMinutes   Int      @map("late_minutes") @default(0)
+  workingDays   Int      @map("working_days") @default(0)
+  absentDays    Int      @map("absent_days") @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([employeeId, period])
+  @@index([period])
+  @@map("attendance_summary")
+}
+
+// ==================== LEAVE MANAGEMENT ====================
+model LeaveRequest {
+  id          Int      @id @default(autoincrement())
+  employeeId  Int      @map("employee_id")
+  leaveType   String   @map("leave_type")
+  startDate   DateTime @map("start_date")
+  endDate     DateTime @map("end_date")
+  days        Decimal  @db.Decimal(4, 1)
+  reason      String?  @db.Text
+  status      String   @default("pending")
+  approverId  Int?     @map("approver_id")
+  approvedAt  DateTime? @map("approved_at")
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([employeeId, status])
+  @@index([startDate, endDate])
+  @@map("leave_requests")
+}
+
+// ==================== PAYROLL ====================
+model PayrollRun {
+  id          Int      @id @default(autoincrement())
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+  runDate     DateTime @map("run_date")
+  status      String   @default("draft")
+  totalAmount Decimal  @map("total_amount") @db.Decimal(18, 2) @default(0)
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  items PayrollItem[]
+
+  @@index([status])
+  @@index([periodStart, periodEnd])
+  @@map("payroll_runs")
+}
+
+model PayrollItem {
+  id           Int      @id @default(autoincrement())
+  payrollRunId Int      @map("payroll_run_id")
+  employeeId   Int      @map("employee_id")
+  baseSalary   Decimal  @map("base_salary") @db.Decimal(15, 2)
+  overtimePay  Decimal  @map("overtime_pay") @db.Decimal(15, 2) @default(0)
+  deductions   Decimal  @db.Decimal(15, 2) @default(0)
+  bonuses      Decimal  @db.Decimal(15, 2) @default(0)
+  totalPay     Decimal  @map("total_pay") @db.Decimal(15, 2)
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  payrollRun PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([payrollRunId, employeeId])
+  @@index([employeeId])
+  @@map("payroll_items")
+}
+
+// ==================== DOCUMENTS ====================
+model Document {
+  id          Int      @id @default(autoincrement())
+  employeeId  Int?     @map("employee_id")
+  docType     String   @map("doc_type")
+  title       String
+  fileUrl     String   @map("file_url")
+  fileSize    Int?     @map("file_size")
+  mimeType    String?  @map("mime_type")
+  uploadDate  DateTime @map("upload_date") @default(now())
+  description String?  @db.Text               // ĐÃ SỬA: chỉ để 1 lần String? + @db.Text
+  isDeleted   Boolean  @default(false) @map("is_deleted")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([employeeId])
+  @@index([docType])
+  @@map("documents")
+}
+
+// ==================== AUDIT & HISTORY ====================
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  action     String
+  entity     String
+  entityId   Int?     @map("entity_id")
+  details    String?  @db.Text
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  timestamp  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([timestamp])
+  @@map("audit_log")
+}
+
+model EmployeeHistory {
+  id           Int      @id @default(autoincrement())
+  employeeId   Int      @map("employee_id")
+  fieldChanged String   @map("field_changed")
+  oldValue     String?  @map("old_value") @db.Text
+  newValue     String?  @map("new_value") @db.Text
+  changedBy    Int?     @map("changed_by")
+  reason       String?  @db.Text
+  timestamp    DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([employeeId, timestamp])
+  @@map("employee_history")
+}
+
+// ==================== UTILITIES ====================
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  type       String
+  title      String
+  message    String   @db.Text
+  isRead     Boolean  @default(false) @map("is_read")
+  link       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  readAt     DateTime? @map("read_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model ExportLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?     @map("user_id")
+  reportType  String   @map("report_type")
+  exportDate  DateTime @map("export_date") @default(now())
+  fileUrl     String?  @map("file_url")
+  status      String   @default("pending")
+  parameters  String?  @db.Text
+  error       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([status])
+  @@map("exports_log")
+}
+
+model AppSetting {
+  key       String   @id
+  value     String   @db.Text
+  category  String?
+  isPublic  Boolean  @default(false) @map("is_public")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
